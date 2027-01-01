@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="边际车间" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#261C16" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <title>边际车间</title>
+  <style>
+    :root {
+      --wood-dark: #261C16;
+      --wood-mid: #3A2B21;
+      --wood-light: #523E2E;
+      --brass: #DAA848;
+      --brass-bright: #FEE28A;
+      --cream: #FCF5E8;
+      --muted: #C4B6A2;
+      --green-top: #34C67E;
+      --green-bot: #1A8452;
+      --gold-top: #F2BA38;
+      --gold-bot: #B07212;
+      --red-top: #E24E5C;
+      --red-bot: #9A2634;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(218, 168, 72, 0.35); border-radius: 99px; }
+
+    html, body {
+      position: fixed; inset: 0;
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden; overscroll-behavior: none;
+      background: #1A1410;
+      color: var(--cream);
+      font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      touch-action: none;
+    }
+
+    /* 手机全屏 9:16 沉浸工坊容器（电脑浏览器预览时优雅居中为手机比例） */
+    #shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: url("./assets/bg_mobile.jpg") center center / cover no-repeat;
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.75);
+      padding: calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+      overflow: hidden;
+    }
+
+    /* 顶部木铜国库栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      z-index: 5;
+    }
+    .treasury {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 9px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #32241B 0%, #231913 100%);
+      border: 2px solid var(--brass);
+      box-shadow: 0 4px 0 #140E0A, 0 8px 16px rgba(0,0,0,0.4);
+      overflow: hidden;
+    }
+    .coin-orb {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 32% 30%, #FEF3C7 0%, #FACC15 52%, #B45309 100%);
+      border: 2px solid #FDE047;
+      box-shadow: 0 2px 0 #78350F;
+      transition: transform 0.1s ease;
+    }
+    .coin-orb.pop { transform: scale(1.25); }
+    .wallet-txt { min-width: 0; flex: 1; }
+    .cash-row { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+    .cash-num {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--brass-bright);
+      text-shadow: 0 2px 0 #18100A;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+    .rate-pill {
+      font-size: 10px;
+      font-weight: 800;
+      color: #6EF0B2;
+      background: rgba(18, 54, 42, 0.92);
+      border: 1px solid #34D399;
+      padding: 1px 5px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .sub-line {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .g-btn {
+      position: relative;
+      height: 38px;
+      padding: 0 7px;
+      border-radius: 11px;
+      border: 2px solid var(--brass);
+      background: linear-gradient(180deg, #523E2E 0%, #36271D 100%);
+      box-shadow: 0 3px 0 #1A120C;
+      color: var(--cream);
+      font-size: 11px;
+      font-weight: 800;
+      text-shadow: 0 1px 0 #160E09;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .g-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1A120C; }
+    .g-btn.blue { background: linear-gradient(180deg, #3D7CC2 0%, #245082 100%); }
+    .g-btn.gold {
+      background: linear-gradient(180deg, var(--gold-top) 0%, var(--gold-bot) 100%);
+      border-color: var(--brass-bright);
+      color: #261606;
+      text-shadow: none;
+    }
+    .dot-alert {
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #FEF08A;
+      border: 1.5px solid #EA580C;
+    }
+
+    /* 中央主角：3D 微缩立体车间画布 */
+    .stage-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas#wsCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 拖拽拆除回收栏 */
+    #trashBar {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      padding: 8px 18px;
+      border-radius: 99px;
+      background: rgba(136, 28, 40, 0.95);
+      border: 2px solid #FECDD3;
+      color: #FFF1F2;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 15;
+    }
+    #trashBar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #trashBar.hot { background: #E11D48; transform: translateX(-50%) scale(1.06); }
+
+    #toast {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: rgba(34, 24, 18, 0.95);
+      border: 2px solid var(--brass-bright);
+      color: var(--brass-bright);
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 30;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .tip-strip {
+      text-align: center;
+      font-size: 11px;
+      color: var(--cream);
+      background: rgba(30, 22, 16, 0.72);
+      border: 1px solid rgba(218, 168, 72, 0.45);
+      border-radius: 99px;
+      padding: 4px 10px;
+      margin: 0 auto 6px;
+      flex-shrink: 0;
+      text-shadow: 0 1px 2px #000;
+    }
+    .tip-strip b { color: var(--brass-bright); }
+
+    /* 底部 3×2 木铜 3D 图标热键建造栏 */
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 7px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #32241B 0%, #211711 100%);
+      border: 2px solid var(--brass);
+      box-shadow: 0 4px 0 #140E0A, 0 -6px 18px rgba(0,0,0,0.45);
+      flex-shrink: 0;
+      z-index: 5;
+    }
+    .m-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 60px;
+      padding: 5px 6px;
+      border-radius: 12px;
+      border: 2px solid #574537;
+      background: linear-gradient(180deg, #332922 0%, #241D18 100%);
+      box-shadow: 0 3px 0 #16100C;
+      color: var(--cream);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.08s ease;
+    }
+    .m-btn.can {
+      border-color: var(--green-top);
+      background: linear-gradient(180deg, #4B3A2C 0%, #33261C 100%);
+    }
+    .m-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #16100C; }
+    .m-btn:disabled { opacity: 0.56; cursor: default; }
+    .m-ico {
+      width: 40px; height: 40px;
+      flex-shrink: 0;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55));
+    }
+    .m-meta { min-width: 0; flex: 1; }
+    .m-name { font-size: 12px; font-weight: 900; line-height: 1.15; white-space: nowrap; }
+    .m-cnt { font-size: 10px; color: var(--muted); margin-top: 1px; }
+    .m-price { font-size: 11px; font-weight: 900; color: var(--brass-bright); margin-top: 2px; }
+
+    /* 木铜卷轴抽屉弹窗（升级 / 敲钟上市 / 联机） */
+    .drawer {
+      position: absolute;
+      left: 10px; right: 10px;
+      bottom: calc(148px + env(safe-area-inset-bottom));
+      max-height: 58dvh;
+      background: linear-gradient(180deg, #32241B 0%, #231912 100%);
+      border: 2.5px solid var(--brass-bright);
+      border-radius: 18px;
+      box-shadow: 0 -10px 36px rgba(0,0,0,0.72);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 25;
+    }
+    .drawer.open { display: flex; }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-bottom: 1.5px solid rgba(218,168,72,0.4);
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--brass-bright);
+    }
+    .x-btn {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      border: 1.5px solid #FECDD3;
+      background: linear-gradient(180deg, var(--red-top) 0%, var(--red-bot) 100%);
+      color: #FFF;
+      font-size: 14px; font-weight: 900;
+      cursor: pointer;
+    }
+    .drawer-body {
+      padding: 10px 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .upg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--wood-mid);
+      border: 1.5px solid rgba(196, 154, 86, 0.45);
+    }
+    .upg-title { font-size: 13px; font-weight: 900; color: var(--cream); }
+    .upg-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+    .buy-btn {
+      flex-shrink: 0;
+      min-width: 82px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--brass);
+      background: linear-gradient(180deg, var(--green-top) 0%, var(--green-bot) 100%);
+      box-shadow: 0 3px 0 #104E30;
+      color: #FFF;
+      font-size: 12px; font-weight: 900;
+      text-shadow: 0 1px 0 #0B3622;
+      cursor: pointer;
+    }
+    .buy-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #104E30; }
+    .buy-btn:disabled {
+      border-color: #574B42;
+      background: #3A332E;
+      box-shadow: none;
+      color: #8D8176;
+      text-shadow: none;
+      cursor: default;
+    }
+    .buy-btn.gold {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, var(--gold-top) 0%, var(--gold-bot) 100%);
+      box-shadow: 0 3px 0 #6B4208;
+      color: #261606;
+      text-shadow: none;
+    }
+
+    /* 全屏开场游戏标题幕布 & 离线弹窗 */
+    .overlay {
+      position: absolute; inset: 0;
+      background: rgba(14, 10, 7, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 45;
+    }
+    .overlay.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(180deg, #33241B 0%, #221812 100%);
+      border: 3px solid var(--brass-bright);
+      border-radius: 22px;
+      padding: 22px 18px 20px;
+      text-align: center;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+    }
+    .modal-card img.hero { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.6)); }
+    .modal-card h2 { margin: 8px 0 6px; font-size: 28px; color: var(--brass-bright); letter-spacing: 3px; text-shadow: 0 2px 0 #18100A; }
+    .modal-card p { margin: 4px 0 16px; color: var(--cream); font-size: 13px; line-height: 1.5; }
+    .modal-big { font-size: 28px; font-weight: 900; color: #6EF0B2; margin: 10px 0 16px; }
+  </style>
+</head>
+<body>
+  <div id="shell">
+    <!-- 顶部木铜国库栏 -->
+    <div class="topbar">
+      <div class="treasury">
+        <div class="coin-orb" id="coinOrb"></div>
+        <div class="wallet-txt">
+          <div class="cash-row">
+            <span class="cash-num" id="cashDisplay">¥30</span>
+            <span class="rate-pill" id="rateDisplay">+¥0/秒</span>
+          </div>
+          <div class="sub-line" id="subLine">边际车间 5×5 · 倍率 ×1</div>
+        </div>
+      </div>
+      <div class="top-btns">
+        <button class="g-btn blue" id="shopBtn">升级<i class="dot-alert" id="shopDot" style="display:none"></i></button>
+        <button class="g-btn gold" id="ipoBtn">★上市<i class="dot-alert" id="ipoDot" style="display:none"></i></button>
+        <button class="g-btn" id="phoneBtn">安装</button>
+        <button class="g-btn" id="muteBtn">声</button>
+      </div>
+    </div>
+
+    <!-- 中央 3D 微缩实景立体工坊 -->
+    <div class="stage-wrap">
+      <div id="toast"></div>
+      <canvas id="wsCanvas"></canvas>
+      <div id="trashBar">松手拆除机器（返还 80% 金币）</div>
+    </div>
+
+    <div class="tip-strip"><b>点机器</b>转方向 · <b>按住拖</b>换位置 · <b>点出货炉</b>拍加急箱</div>
+
+    <!-- 底部 3×2 真实 3D 模型图标建造热键栏 -->
+    <div class="shelf" id="shelf"></div>
+
+    <!-- 木铜卷轴抽屉 -->
+    <div class="drawer" id="drawer">
+      <div class="drawer-head">
+        <span id="drawerTitle">工坊升级</span>
+        <button class="x-btn" id="drawerClose">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </div>
+
+    <!-- 游戏开场欢迎幕布（首次点一下同时激活手机音效！） -->
+    <div class="overlay open" id="titleOverlay">
+      <div class="modal-card">
+        <img class="hero" src="./assets/sprite_furnace.png" alt="熔炉" />
+        <h2>边 际 车 间</h2>
+        <p>3D 微缩立体数学工坊<br/>单指拖拽摆阵 · 传送带自动暴赚 · 手机随时畅玩</p>
+        <button class="buy-btn" style="width:100%;padding:13px;font-size:17px;" id="startGameBtn">开始经营工坊</button>
+      </div>
+    </div>
+
+    <!-- 离线欢迎弹窗 -->
+    <div class="overlay" id="offlineModal">
+      <div class="modal-card">
+        <img class="hero" src="./assets/sprite_furnace.png" alt="熔炉" style="width:72px;height:72px;" />
+        <h2 style="font-size:21px;letter-spacing:1px;">欢迎回到工坊！</h2>
+        <p id="offlineDesc">你离开期间，立体车间一直在自动生产：</p>
+        <div class="modal-big" id="offlineCash">+¥0</div>
+        <button class="buy-btn gold" style="width:100%;padding:12px;font-size:15px;" id="offlineOkBtn">开心收下！</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./workshop_core.js"></script>
+  <script>
+    (() => {
+      'use strict';
+      const Core = window.WorkshopCore;
+      const SAVE_KEY = 'marginal_workshop_mobile3d_v1';
+
+      const SHORT_NAMES = {
+        gen: '原料台', add: '加法台', mul: '倍增晶',
+        fuse: '融合炉', turbo: '加速轮', amp: '量子塔',
+      };
+
+      // =====================================================================
+      // 1. 预加载 7 套高清 3D 透明精灵图
+      // =====================================================================
+      const SPRITES = {};
+      for (const k of ['furnace', 'gen', 'add', 'mul', 'fuse', 'turbo', 'amp']) {
+        const im = new Image();
+        im.src = `./assets/sprite_${k}.png`;
+        SPRITES[k] = im;
+      }
+
+      // =====================================================================
+      // 2. 五声音阶马林巴 + 工业机械 Web Audio 合成
+      // =====================================================================
+      const Audio = (() => {
+        let ctx = null;
+        let muted = false;
+        let lastMs = 0;
+        const PENTA = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
+
+        function ensure() {
+          if (muted) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+          }
+          if (ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+
+        function tone(freq, dur, vol, type, slide) {
+          const c = ensure();
+          if (!c) return;
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.007);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        return {
+          get muted() { return muted; },
+          set muted(v) { muted = Boolean(v); },
+          unlock() { ensure(); },
+          rotate() { tone(330, 0.055, 0.11, 'triangle', 440); },
+          drop() { tone(230, 0.075, 0.12, 'triangle', 155); },
+          buy() { tone(440, 0.10, 0.12, 'triangle', 680); },
+          rush() { tone(523, 0.09, 0.13, 'triangle', 784); },
+          fuse(sp) {
+            const now = performance.now();
+            if (now - lastMs < 75) return;
+            lastMs = now;
+            tone(sp ? 587.33 : 440, 0.15, 0.11, 'triangle');
+            if (sp) setTimeout(() => tone(880, 0.22, 0.10, 'sine'), 45);
+          },
+          deliver(val) {
+            const now = performance.now();
+            if (now - lastMs < 85) return;
+            lastMs = now;
+            const idx = Math.min(PENTA.length - 1, Math.max(0, Math.floor(Math.log2(Math.max(1, val)))));
+            tone(PENTA[idx], 0.15, 0.08, 'sine');
+          },
+          ipo() {
+            tone(523.25, 0.28, 0.14, 'triangle');
+            setTimeout(() => tone(659.25, 0.28, 0.13, 'triangle'), 65);
+            setTimeout(() => tone(783.99, 0.38, 0.14, 'sine'), 130);
+          },
+        };
+      })();
+
+      // =====================================================================
+      // 3. 游戏状态与实景特效粒子
+      // =====================================================================
+      const DEFAULT_STATE = () => ({
+        cash: 30,
+        lifetimeCash: 30,
+        stars: 0,
+        ipoCount: 0,
+        size: 5,
+        speedLevel: 0,
+        marketLevel: 0,
+        starterValLevel: 0,
+        addUpgrade: 0,
+        cells: Core.createStarterGrid(5),
+        lastRate: 0,
+        muted: false,
+        lastSaved: Date.now(),
+      });
+
+      let state = DEFAULT_STATE();
+      let lanUrl = location.href;
+      let openDrawer = null;
+
+      let cellRT = new Map();
+      let crates = [];
+      let particles = [];
+      let coins = [];
+      let popups = [];
+      let dustMotes = Array.from({ length: 20 }, () => ({
+        x: Math.random(), y: Math.random(), vy: 0.015 + Math.random() * 0.02, r: 1.5 + Math.random() * 2, ph: Math.random() * 6.28,
+      }));
+      let earnLog = [];
+      let trauma = 0;
+      let shakeT = 0;
+      let furnaceGlow = 0;
+      let smokeTimer = 0;
+      let nextCrateId = 1;
+
+      function rtKey(x, y) { return x + ',' + y; }
+      function getRT(x, y) {
+        const k = rtKey(x, y);
+        let r = cellRT.get(k);
+        if (!r) { r = { timer: 0, heldVal: 0, heldTimer: 0, pulse: 0 }; cellRT.set(k, r); }
+        return r;
+      }
+
+      function addCash(v) {
+        if (v <= 0) return;
+        state.cash += v;
+        state.lifetimeCash += v;
+        earnLog.push({ t: performance.now(), v });
+      }
+
+      function rollingRate() {
+        const now = performance.now();
+        while (earnLog.length && now - earnLog[0].t > 5500) earnLog.shift();
+        if (!earnLog.length) return 0;
+        const sum = earnLog.reduce((a, b) => a + b.v, 0);
+        const span = earnLog.length > 1 ? Math.max(1.5, (now - earnLog[0].t) / 1000) : 2.8;
+        const r = sum / span;
+        if (r > 0) state.lastRate = r;
+        return r;
+      }
+
+      function findFurnace() {
+        for (let y = 0; y < state.size; y++) {
+          for (let x = 0; x < state.size; x++) {
+            if (state.cells[y][x] && state.cells[y][x].type === 'furnace') return { x, y };
+          }
+        }
+        return { x: state.size - 1, y: Math.floor(state.size / 2) };
+      }
+
+      function spawnSparks(gx, gy, color, n) {
+        if (particles.length > 120) return;
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = 1.1 + Math.random() * 2.8;
+          particles.push({ x: gx + 0.5, y: gy + 0.5, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.6, life: 0.42, maxLife: 0.42, color, r: 2.2 + Math.random() * 2.2, grav: 4.0, smoke: false });
+        }
+      }
+
+      function spawnSmoke(gx, gy) {
+        if (particles.length > 120) return;
+        particles.push({
+          x: gx + 0.42 + Math.random() * 0.25,
+          y: gy + 0.14,
+          vx: (Math.random() - 0.45) * 0.22,
+          vy: -0.45 - Math.random() * 0.2,
+          life: 1.1, maxLife: 1.1,
+          color: '#E5DDD2',
+          r: 4 + Math.random() * 3.5,
+          grav: -0.1,
+          smoke: true,
+        });
+      }
+
+      function spawnPopup(gx, gy, text, color, big) {
+        if (popups.length > 16) popups.shift();
+        const jx = (Math.random() - 0.5) * 0.36;
+        let jy = 0.22;
+        for (let i = Math.max(0, popups.length - 4); i < popups.length; i++) {
+          if (Math.abs(popups[i].x - (gx + 0.5 + jx)) < 0.7 && Math.abs(popups[i].y - (gy + jy)) < 0.32) {
+            jy -= 0.30;
+          }
+        }
+        popups.push({ x: gx + 0.5 + jx, y: gy + jy, vy: -0.88, text, color, life: 0.88, maxLife: 0.88, big: Boolean(big) });
+      }
+
+      const coinOrb = document.getElementById('coinOrb');
+      let orbTimer = null;
+      function bounceOrb() {
+        coinOrb.classList.add('pop');
+        clearTimeout(orbTimer);
+        orbTimer = setTimeout(() => coinOrb.classList.remove('pop'), 110);
+      }
+
+      function deliver(val, hops, silent) {
+        const f = findFurnace();
+        const money = val * (1 + hops * 0.15) * Core.globalMult(state);
+        addCash(money);
+        furnaceGlow = 1.0;
+        if (!silent) {
+          spawnSparks(f.x, f.y, '#FDE047', 10);
+          spawnPopup(f.x, f.y, `+¥${Core.fmtNum(money)}`, '#FEE28A', money >= 100);
+          if (coins.length < 12) {
+            coins.push({
+              sx: layout.ox + (f.x + 0.5) * layout.cell,
+              sy: layout.oy + (f.y + 0.4) * layout.cell,
+              tx: 26, ty: -24,
+              prog: 0,
+              arc: 46 + Math.random() * 44,
+            });
+          }
+          trauma = Math.min(1, trauma + Math.min(0.28, 0.08 + Math.log10(1 + money) * 0.035));
+          Audio.deliver(val);
+        }
+      }
+
+      function emitCrate(x, y, val, hops, visited) {
+        if (crates.length >= 40) { deliver(val, hops, true); return; }
+        const cell = state.cells[y][x];
+        const dir = Core.DIRS[cell ? cell.dir : 0];
+        const nx = x + dir.dx, ny = y + dir.dy;
+        const nextCell = (nx >= 0 && ny >= 0 && nx < state.size && ny < state.size) ? state.cells[ny][nx] : null;
+        const nk = rtKey(nx, ny);
+        const spdBase = 1.48 * Math.pow(1.22, state.speedLevel);
+        const turbo = Core.neighborTurboMult(state.cells, state.size, x, y);
+
+        if (nextCell && nextCell.type !== 'turbo' && nextCell.type !== 'gen' && !visited.has(nk)) {
+          const nv = new Set(visited); nv.add(nk);
+          crates.push({ id: nextCrateId++, fromX: x, fromY: y, toX: nx, toY: ny, prog: 0, speed: Math.min(4.2, spdBase * turbo), val, hops: hops + 1, visited: nv, drone: false });
+        } else {
+          const f = findFurnace();
+          const loose = visited.has(nk) ? 1.0 : 0.75;
+          crates.push({ id: nextCrateId++, fromX: x, fromY: y, toX: f.x, toY: f.y, prog: 0, speed: Math.min(2.4, 0.95 + state.speedLevel * 0.12), val: Math.max(1, Math.round(val * loose)), hops, visited, drone: true });
+        }
+      }
+
+      function triggerRush(gx, gy) {
+        const rushVal = (2 + state.starterValLevel) * 2;
+        let emitted = false;
+        for (let y = 0; y < state.size && !emitted; y++) {
+          for (let x = 0; x < state.size && !emitted; x++) {
+            if (state.cells[y][x] && state.cells[y][x].type === 'gen') {
+              getRT(x, y).pulse = 1;
+              emitCrate(x, y, rushVal, 0, new Set([rtKey(x, y)]));
+              spawnSparks(x, y, '#FEE28A', 8);
+              emitted = true;
+            }
+          }
+        }
+        const tip = rushVal * Core.globalMult(state);
+        addCash(tip);
+        spawnPopup(gx, gy, `加急 +¥${Core.fmtNum(tip)}`, '#FEE28A', false);
+        if (!emitted) deliver(rushVal, 0, false);
+        Audio.rush();
+        trauma = Math.min(1, trauma + 0.14);
+      }
+
+      function stepSim(dt) {
+        smokeTimer += dt;
+        if (smokeTimer >= 0.45) {
+          smokeTimer = 0;
+          const f = findFurnace();
+          spawnSmoke(f.x, f.y);
+          for (let y = 0; y < state.size; y++) {
+            for (let x = 0; x < state.size; x++) {
+              if (state.cells[y][x] && state.cells[y][x].type === 'gen' && Math.random() < 0.35) spawnSmoke(x, y);
+            }
+          }
+        }
+
+        const gSpd = Math.pow(1.22, state.speedLevel);
+        const startVal = 1 + state.starterValLevel;
+        for (let y = 0; y < state.size; y++) {
+          for (let x = 0; x < state.size; x++) {
+            const c = state.cells[y][x];
+            if (!c) continue;
+            const rt = getRT(x, y);
+            rt.pulse = Math.max(0, rt.pulse - dt * 4.5);
+            if (c.type === 'gen') {
+              const turbo = Core.neighborTurboMult(state.cells, state.size, x, y);
+              rt.timer += dt * 0.72 * gSpd * turbo;
+              if (rt.timer >= 1) {
+                rt.timer -= 1;
+                rt.pulse = 1;
+                emitCrate(x, y, startVal, 0, new Set([rtKey(x, y)]));
+              }
+            } else if (c.type === 'fuse' && rt.heldVal > 0) {
+              rt.heldTimer += dt;
+              if (rt.heldTimer >= 4.2) {
+                const v = rt.heldVal;
+                rt.heldVal = 0; rt.heldTimer = 0; rt.pulse = 0.8;
+                emitCrate(x, y, v, 1, new Set([rtKey(x, y)]));
+              }
+            }
+          }
+        }
+
+        const alive = [];
+        for (const cr of crates) {
+          cr.prog += dt * cr.speed;
+          if (cr.prog < 1) { alive.push(cr); continue; }
+          if (cr.drone) { deliver(cr.val, cr.hops, false); continue; }
+          const dest = (cr.toX >= 0 && cr.toY >= 0 && cr.toX < state.size && cr.toY < state.size) ? state.cells[cr.toY][cr.toX] : null;
+          if (!dest || dest.type === 'furnace') { deliver(cr.val, cr.hops, false); continue; }
+
+          const rt = getRT(cr.toX, cr.toY);
+          rt.pulse = 1;
+          if (dest.type === 'fuse') {
+            if (rt.heldVal <= 0) {
+              rt.heldVal = cr.val; rt.heldTimer = 0;
+              spawnSparks(cr.toX, cr.toY, '#38BDF8', 5);
+            } else {
+              const res = Core.fuseValues(rt.heldVal, cr.val);
+              rt.heldVal = 0; rt.heldTimer = 0;
+              const isSp = res.law !== 'add';
+              const col = res.law === 'coprime' ? '#60E5FF' : res.law === 'resonance' ? '#FEE28A' : '#E2E8F0';
+              spawnSparks(cr.toX, cr.toY, col, isSp ? 14 : 6);
+              spawnPopup(cr.toX, cr.toY, res.formula, col, isSp);
+              if (isSp) trauma = Math.min(1, trauma + 0.30);
+              Audio.fuse(isSp);
+              emitCrate(cr.toX, cr.toY, res.val, cr.hops, cr.visited);
+            }
+          } else {
+            const out = Core.processMachine(dest.type, cr.val, state);
+            if (out.formula) {
+              spawnSparks(cr.toX, cr.toY, out.color, 5);
+              spawnPopup(cr.toX, cr.toY, out.formula, out.color, dest.type === 'amp');
+            }
+            emitCrate(cr.toX, cr.toY, out.val, cr.hops, cr.visited);
+          }
+        }
+        crates = alive;
+
+        const aliveCoins = [];
+        for (const fc of coins) {
+          fc.prog += dt * 2.0;
+          if (fc.prog < 1) aliveCoins.push(fc);
+          else bounceOrb();
+        }
+        coins = aliveCoins;
+      }
+
+      // =====================================================================
+      // 4. 3D 透底实景画布渲染器（与 PC 大作版完全一致的电影质感！）
+      // =====================================================================
+      const canvas = document.getElementById('wsCanvas');
+      const ctx = canvas.getContext('2d');
+      let layout = { ox: 0, oy: 0, cell: 64, boardPx: 320 };
+      let drag = null;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pad = 12;
+        const boardPx = Math.floor(Math.min(rect.width - pad * 2, rect.height - pad * 2));
+        layout.boardPx = boardPx;
+        layout.cell = boardPx / state.size;
+        layout.ox = (rect.width - boardPx) / 2;
+        layout.oy = (rect.height - boardPx) / 2;
+      }
+
+      function rrect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      function drawScene(nowMs) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+        const tSec = nowMs * 0.001;
+        const { ox, oy, cell, boardPx } = layout;
+
+        // 漂浮暖光微尘
+        for (const dm of dustMotes) {
+          ctx.fillStyle = 'rgba(255, 238, 188, 0.34)';
+          ctx.beginPath();
+          ctx.arc(dm.x * w, dm.y * h, dm.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const sh = trauma * trauma;
+        const sx = sh * 6 * Math.sin(shakeT * 1.7);
+        const sy = sh * 4.5 * Math.sin(shakeT * 2.3);
+
+        ctx.save();
+        ctx.translate(sx, sy);
+
+        // 1. 半透明黄铜雕花框架（透出底层真实手绘石砖地板！）
+        rrect(ox - 9, oy - 9, boardPx + 18, boardPx + 18, 18);
+        ctx.fillStyle = 'rgba(18, 22, 28, 0.44)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(218, 168, 72, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 四角黄铜铆钉
+        ctx.fillStyle = '#FEE28A';
+        for (const [rx, ry] of [[ox - 1, oy - 1], [ox + boardPx + 1, oy - 1], [ox - 1, oy + boardPx + 1], [ox + boardPx + 1, oy + boardPx + 1]]) {
+          ctx.beginPath(); ctx.arc(rx, ry, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 2. 透底微雕石板格
+        for (let gy = 0; gy < state.size; gy++) {
+          for (let gx = 0; gx < state.size; gx++) {
+            const x = ox + gx * cell, y = oy + gy * cell;
+            const p = Math.max(2, cell * 0.04);
+            rrect(x + p, y + p, cell - p * 2, cell - p * 2, Math.max(6, cell * 0.13));
+            ctx.fillStyle = (gx + gy) % 2 === 0 ? 'rgba(26, 36, 46, 0.36)' : 'rgba(26, 36, 46, 0.24)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(218, 184, 112, 0.26)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+
+        // 3. 发光滚轴传送带 & T5 加速橙光束
+        for (let gy = 0; gy < state.size; gy++) {
+          for (let gx = 0; gx < state.size; gx++) {
+            const c = state.cells[gy][gx];
+            if (!c) continue;
+            if (drag && drag.moved && drag.fx === gx && drag.fy === gy) continue;
+            const x1 = ox + (gx + 0.5) * cell, y1 = oy + (gy + 0.5) * cell;
+            if (c.type === 'turbo') {
+              for (const d of Core.DIRS) {
+                const nx = gx + d.dx, ny = gy + d.dy;
+                if (nx >= 0 && ny >= 0 && nx < state.size && ny < state.size && state.cells[ny][nx] && state.cells[ny][nx].type !== 'furnace') {
+                  const x2 = ox + (nx + 0.5) * cell, y2 = oy + (ny + 0.5) * cell;
+                  ctx.save();
+                  ctx.lineCap = 'round';
+                  ctx.strokeStyle = `rgba(251, 146, 60, ${0.55 + 0.25 * Math.sin(tSec * 6)})`;
+                  ctx.lineWidth = Math.max(6, cell * 0.14);
+                  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                  ctx.strokeStyle = '#FEF08A';
+                  ctx.lineWidth = 2.5;
+                  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                  ctx.restore();
+                }
+              }
+            } else if (c.type !== 'furnace') {
+              const d = Core.DIRS[c.dir];
+              const nx = gx + d.dx, ny = gy + d.dy;
+              const next = (nx >= 0 && ny >= 0 && nx < state.size && ny < state.size) ? state.cells[ny][nx] : null;
+              if (next && next.type !== 'turbo' && next.type !== 'gen') {
+                drawConveyor(x1, y1, ox + (nx + 0.5) * cell, oy + (ny + 0.5) * cell, cell, tSec);
+              }
+            }
+          }
+        }
+
+        // 4. 拖拽落点金色亮框（考虑手机手指上方偏移！）
+        if (drag && drag.moved && !drag.overTrash) {
+          const tx = Math.floor((drag.dropPxX - ox) / cell);
+          const ty = Math.floor((drag.dropPxY - oy) / cell);
+          if (tx >= 0 && ty >= 0 && tx < state.size && ty < state.size) {
+            rrect(ox + tx * cell + 3, oy + ty * cell + 3, cell - 6, cell - 6, 10);
+            ctx.strokeStyle = '#FEE28A';
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+          }
+        }
+
+        // 5. 绘制 3D 手绘微缩建筑精灵
+        for (let gy = 0; gy < state.size; gy++) {
+          for (let gx = 0; gx < state.size; gx++) {
+            const c = state.cells[gy][gx];
+            if (!c) continue;
+            if (drag && drag.moved && drag.fx === gx && drag.fy === gy) continue;
+            const rt = getRT(gx, gy);
+            const boosted = Core.neighborTurboMult(state.cells, state.size, gx, gy) > 1.01;
+            drawBuilding(ox + (gx + 0.5) * cell, oy + (gy + 0.5) * cell, cell, c, rt, boosted, tSec, false);
+          }
+        }
+
+        // 6. 传送带货箱 & 飞翼空运箱
+        for (const cr of crates) {
+          const p = cr.prog;
+          const e = cr.drone ? p : (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+          const gx = cr.fromX + (cr.toX - cr.fromX) * e;
+          const gy = cr.fromY + (cr.toY - cr.fromY) * e;
+          const lift = cr.drone ? Math.sin(p * Math.PI) * cell * 0.72 : 0;
+          drawCrate(ox + (gx + 0.5) * cell, oy + (gy + 0.5) * cell - lift, cell, cr.val, cr.drone);
+        }
+
+        // 7. 手指上方凌空拖拽的 3D 机器（上偏 28px 不被手指挡住！）
+        if (drag && drag.moved) {
+          drawBuilding(drag.dropPxX, drag.dropPxY, cell * 1.12, drag.machine, { pulse: 0.4, heldVal: 0 }, false, tSec, true);
+        }
+
+        // 8. 烟雾、火花、飞向国库的金币、清晰描边飘字
+        for (const pt of particles) {
+          const a = Math.max(0, (pt.smoke ? 0.58 : 1) * (pt.life / pt.maxLife));
+          ctx.save();
+          ctx.globalAlpha = a;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(ox + pt.x * cell, oy + pt.y * cell, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const fc of coins) {
+          const t = fc.prog;
+          const cx = fc.sx + (fc.tx - fc.sx) * t;
+          const cy = fc.sy + (fc.ty - fc.sy) * t - Math.sin(t * Math.PI) * fc.arc;
+          drawGoldCoin(cx, cy, 7.5);
+        }
+
+        for (const pop of popups) {
+          const a = Math.min(1, (pop.life / pop.maxLife) * 1.5);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, a);
+          ctx.font = `900 ${pop.big ? 15 : 12}px "HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const px = ox + pop.x * cell, py = oy + pop.y * cell;
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = 'rgba(18, 12, 8, 0.92)';
+          ctx.strokeText(pop.text, px, py);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, px, py);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawConveyor(x1, y1, x2, y2, cell, tSec) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const bw = Math.max(14, cell * 0.27);
+        ctx.save();
+        ctx.translate(x1, y1);
+        ctx.rotate(ang);
+        rrect(0, -bw / 2 - 2.5, dist, bw + 5, bw / 2);
+        ctx.fillStyle = '#7C6038';
+        ctx.fill();
+        rrect(0, -bw / 2, dist, bw, bw / 2);
+        ctx.fillStyle = '#18222C';
+        ctx.fill();
+
+        const step = 14;
+        const off = (tSec * 40) % step;
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = off; x < dist - 4; x += step) {
+          ctx.moveTo(x - 3.5, -bw * 0.25);
+          ctx.lineTo(x + 2.5, 0);
+          ctx.lineTo(x - 3.5, bw * 0.25);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawBuilding(cx, cy, cell, machine, rt, boosted, tSec, floating) {
+        const type = machine.type;
+        // 接地柔和椭圆影
+        ctx.fillStyle = floating ? 'rgba(8,6,4,0.42)' : 'rgba(8,6,4,0.52)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + cell * (floating ? 0.30 : 0.20), cell * 0.38, cell * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 熔炉火光 / 加速光环底座
+        if (type === 'furnace') {
+          const r = cell * (0.54 + 0.06 * Math.sin(tSec * 4.5) + furnaceGlow * 0.14);
+          const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+          g.addColorStop(0, `rgba(251, 146, 60, ${0.48 + furnaceGlow * 0.28})`);
+          g.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        } else if (boosted) {
+          const r = cell * 0.48;
+          const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+          g.addColorStop(0, 'rgba(251, 146, 60, 0.36)');
+          g.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 生动呼吸与加工挤压回弹
+        const bob = Math.sin(tSec * 3.4 + cx * 0.05) * 0.022;
+        const p = rt.pulse || 0;
+        const sx = 1 + p * 0.14 - bob;
+        const sy = 1 - p * 0.10 + bob;
+
+        const img = SPRITES[type];
+        const sz = cell * 0.94;
+        if (img && img.complete && img.naturalWidth > 0) {
+          ctx.save();
+          ctx.translate(cx, cy - cell * 0.05);
+          ctx.scale(sx, sy);
+          ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        }
+
+        // 出口亮铜方向三角
+        if (type !== 'furnace' && type !== 'turbo') {
+          const d = Core.DIRS[machine.dir];
+          const ax = cx + d.dx * cell * 0.40;
+          const ay = cy + d.dy * cell * 0.40;
+          ctx.save();
+          ctx.translate(ax, ay);
+          ctx.rotate(Math.atan2(d.dy, d.dx));
+          ctx.fillStyle = '#FEF08A';
+          ctx.strokeStyle = '#5C360C';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(6.5, 0); ctx.lineTo(-4.5, -5); ctx.lineTo(-4.5, 5);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // 右下角极小彩色功能徽章
+        let badge = '', bcol = '#DAA848';
+        if (type === 'furnace') { badge = '出货'; bcol = '#F97316'; }
+        else if (type === 'gen') { badge = `产${1 + state.starterValLevel}`; bcol = '#EAB308'; }
+        else if (type === 'add') { badge = `+${2 + state.addUpgrade}`; bcol = '#3B82F6'; }
+        else if (type === 'mul') { badge = '×2'; bcol = '#10B981'; }
+        else if (type === 'fuse') { badge = rt.heldVal > 0 ? `存${Core.fmtNum(rt.heldVal)}` : '合体'; bcol = '#0EA5E9'; }
+        else if (type === 'turbo') { badge = '+55%'; bcol = '#F97316'; }
+        else if (type === 'amp') { badge = '^1.3'; bcol = '#9333EA'; }
+
+        if (badge) {
+          ctx.font = `900 ${Math.max(10, Math.round(cell * 0.16))}px "HarmonyOS Sans SC","Microsoft YaHei",sans-serif`;
+          const tw = ctx.measureText(badge).width;
+          const bw = tw + 8, bh = Math.max(16, Math.round(cell * 0.24));
+          const bx = cx + cell * 0.44 - bw;
+          const by = cy + cell * 0.44 - bh;
+          rrect(bx - 1, by, bw + 2, bh + 1, 6);
+          ctx.fillStyle = '#18120E'; ctx.fill();
+          rrect(bx, by - 1, bw, bh, 6);
+          ctx.fillStyle = bcol; ctx.fill();
+          ctx.fillStyle = '#FFFDF8';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(badge, bx + bw / 2, by + bh / 2 - 0.5);
+        }
+      }
+
+      function drawCrate(cx, cy, cell, val, drone) {
+        const s = Math.max(18, cell * 0.35);
+        let bg = '#FAF1E2', rim = '#B09064', tc = '#2E2014';
+        if (val >= 500) { bg = '#E9D5FF'; rim = '#9333EA'; tc = '#3B0764'; }
+        else if (val >= 40) { bg = '#FEF08A'; rim = '#CA8A04'; tc = '#422006'; }
+        else if (val >= 8) { bg = '#D1FAE5'; rim = '#059669'; tc = '#064E3B'; }
+
+        if (drone) {
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - s * 0.85, cy - s * 0.54);
+          ctx.lineTo(cx + s * 0.85, cy - s * 0.54);
+          ctx.stroke();
+        }
+        rrect(cx - s / 2, cy - s / 2 + 2.5, s, s, 6);
+        ctx.fillStyle = 'rgba(20,14,10,0.45)'; ctx.fill();
+        rrect(cx - s / 2, cy - s / 2, s, s, 6);
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.strokeStyle = rim; ctx.lineWidth = 1.8; ctx.stroke();
+
+        const lbl = Core.fmtNum(val);
+        ctx.fillStyle = tc;
+        ctx.font = `900 ${lbl.length >= 4 ? Math.round(s * 0.38) : Math.round(s * 0.5)}px "HarmonyOS Sans SC","Microsoft YaHei",sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, cx, cy + 0.5);
+      }
+
+      function drawGoldCoin(cx, cy, r) {
+        ctx.fillStyle = '#925C0C';
+        ctx.beginPath(); ctx.arc(cx, cy + 1.5, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FEF3C7';
+        ctx.beginPath(); ctx.arc(cx - r * 0.28, cy - r * 0.28, r * 0.34, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // =====================================================================
+      // 5. 手机单指触控优化（拖拽自动上偏 28px 不被手指遮挡！）
+      // =====================================================================
+      const trashBar = document.getElementById('trashBar');
+
+      function canvasCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const py = clientY - rect.top;
+        const gx = Math.floor((px - layout.ox) / layout.cell);
+        const gy = Math.floor((py - layout.oy) / layout.cell);
+        return { px, py, gx, gy };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        Audio.unlock();
+        if (openDrawer) { closeDrawer(); return; }
+        canvas.setPointerCapture(e.pointerId);
+        const p = canvasCoords(e.clientX, e.clientY);
+        if (p.gx < 0 || p.gy < 0 || p.gx >= state.size || p.gy >= state.size) return;
+        const c = state.cells[p.gy][p.gx];
+        if (c && c.type !== 'furnace') {
+          const liftY = e.pointerType === 'touch' ? 28 : 8;
+          drag = { fx: p.gx, fy: p.gy, machine: c, sx: p.px, sy: p.py, dropPxX: p.px, dropPxY: p.py - liftY, liftY, moved: false, overTrash: false };
+        } else {
+          triggerRush(p.gx, p.gy);
+          updateUI();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const p = canvasCoords(e.clientX, e.clientY);
+        drag.dropPxX = p.px;
+        drag.dropPxY = p.py - drag.liftY;
+        if (!drag.moved && Math.hypot(p.px - drag.sx, p.py - drag.sy) > 10) {
+          drag.moved = true;
+          trashBar.classList.add('show');
+        }
+        if (drag.moved) {
+          const tb = trashBar.getBoundingClientRect();
+          drag.overTrash = e.clientY >= tb.top - 12;
+          trashBar.classList.toggle('hot', drag.overTrash);
+        }
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        if (!drag) return;
+        trashBar.classList.remove('show', 'hot');
+        const d = drag;
+        drag = null;
+
+        if (!d.moved) {
+          if (d.machine.type === 'turbo') {
+            showToast('加速轮自动覆盖上下左右 4 格，摆中间最赚！');
+          } else {
+            d.machine.dir = (d.machine.dir + 1) % 4;
+            getRT(d.fx, d.fy).pulse = 0.9;
+            Audio.rotate();
+            saveGame();
+          }
+          return;
+        }
+
+        if (d.overTrash) {
+          const owned = Math.max(0, Core.countType(state.cells, d.machine.type) - 1);
+          const refund = Math.floor(Core.machineCost(d.machine.type, owned) * 0.8);
+          state.cells[d.fy][d.fx] = null;
+          cellRT.delete(rtKey(d.fx, d.fy));
+          state.cash += refund;
+          Audio.drop();
+          showToast(`已拆除【${SHORT_NAMES[d.machine.type]}】，返还 ¥${Core.fmtNum(refund)}`);
+          saveGame();
+          updateUI();
+          return;
+        }
+
+        const tx = Math.floor((d.dropPxX - layout.ox) / layout.cell);
+        const ty = Math.floor((d.dropPxY - layout.oy) / layout.cell);
+        if (tx >= 0 && ty >= 0 && tx < state.size && ty < state.size) {
+          const target = state.cells[ty][tx];
+          if (!target || target.type !== 'furnace') {
+            state.cells[ty][tx] = d.machine;
+            state.cells[d.fy][d.fx] = target;
+            getRT(tx, ty).pulse = 1;
+            if (target) getRT(d.fx, d.fy).pulse = 0.8;
+            spawnSparks(tx, ty, '#FEE28A', 8);
+            Audio.drop();
+            saveGame();
+          }
+        }
+      });
+
+      // =====================================================================
+      // 6. 底部 3D 货架 + 升级 / 敲钟上市 / 联机抽屉
+      // =====================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+      }
+
+      const UPGRADES = [
+        { id: 'speed', title: () => `全厂流水线提速 Lv.${state.speedLevel}`, desc: () => '所有机器产料与传送带速度 ×1.22', cost: () => Math.floor(80 * Math.pow(2.4, state.speedLevel)), buy: () => { state.speedLevel++; } },
+        { id: 'market', title: () => `品牌扩店提价 Lv.${state.marketLevel}`, desc: () => `全部货箱进炉售价 ×1.45（当前 ×${Core.fmtNum(Math.pow(1.45, state.marketLevel))}）`, cost: () => Math.floor(120 * Math.pow(2.7, state.marketLevel)), buy: () => { state.marketLevel++; } },
+        { id: 'starter', title: () => `精炼高纯原料 Lv.${state.starterValLevel}`, desc: () => `原料台初始数字升级为 [${2 + state.starterValLevel}]`, cost: () => Math.floor(260 * Math.pow(3.3, state.starterValLevel)), buy: () => { state.starterValLevel++; } },
+        { id: 'addUp', title: () => `强化蓝钢加法台 Lv.${state.addUpgrade}`, desc: () => `所有加法台加成升至 +${3 + state.addUpgrade}`, cost: () => Math.floor(320 * Math.pow(3.1, state.addUpgrade)), buy: () => { state.addUpgrade++; } },
+        { id: 'expand', title: () => state.size === 5 ? '扩建微缩厂房至 6×6' : '扩建超级厂房至 7×7', desc: () => '更大空间自由布阵，轻松双轨互质合体！', hidden: () => state.size >= 7, cost: () => state.size === 5 ? 1600 : 18000, buy: () => expandGrid(state.size + 1) },
+      ];
+
+      function expandGrid(newSize) {
+        const old = state.cells, oldSize = state.size;
+        const next = Array.from({ length: newSize }, () => Array(newSize).fill(null));
+        next[Math.floor(newSize / 2)][newSize - 1] = { type: 'furnace', dir: 0 };
+        for (let y = 0; y < oldSize; y++) {
+          for (let x = 0; x < oldSize; x++) {
+            if (old[y][x] && old[y][x].type !== 'furnace') next[y][x] = old[y][x];
+          }
+        }
+        state.size = newSize; state.cells = next; crates = [];
+        resizeCanvas();
+        showToast(`厂房扩建至 ${newSize}×${newSize}！`);
+      }
+
+      function buyMachine(type) {
+        Audio.unlock();
+        const owned = Core.countType(state.cells, type);
+        const cost = Core.machineCost(type, owned);
+        if (state.cash < cost) return;
+        const slot = Core.findSmartPlacement(state.cells, state.size, type);
+        if (!slot) { showToast('车间摆满啦！去【升级】扩建，或拖旧机器到底部拆除'); return; }
+        state.cash -= cost;
+        state.cells[slot.y][slot.x] = { type, dir: slot.dir };
+        getRT(slot.x, slot.y).pulse = 1;
+        spawnSparks(slot.x, slot.y, Core.MACHINES[type].color, 12);
+        Audio.buy();
+        saveGame();
+        updateUI();
+      }
+
+      function buildShelf() {
+        const shelf = document.getElementById('shelf');
+        shelf.innerHTML = '';
+        for (const id of Core.MACHINE_ORDER) {
+          const btn = document.createElement('button');
+          btn.className = 'm-btn';
+          btn.id = 'mbtn_' + id;
+          btn.innerHTML = `
+            <img class="m-ico" src="./assets/sprite_${id}.png" alt="${SHORT_NAMES[id]}" />
+            <div class="m-meta">
+              <div class="m-name">${SHORT_NAMES[id]}</div>
+              <div class="m-cnt" id="mcnt_${id}">×0</div>
+              <div class="m-price" id="mcost_${id}">¥0</div>
+            </div>
+          `;
+          btn.onclick = () => buyMachine(id);
+          shelf.appendChild(btn);
+        }
+      }
+
+      function updateUI() {
+        document.getElementById('cashDisplay').textContent = '¥' + Core.fmtNum(state.cash);
+        document.getElementById('rateDisplay').textContent = `+¥${Core.fmtNum(rollingRate())}/秒`;
+        const multTxt = Core.fmtNum(Core.globalMult(state));
+        document.getElementById('subLine').textContent =
+          state.stars > 0
+            ? `${state.size}×${state.size} · ★${Core.fmtNum(state.stars)} · 倍率×${multTxt}`
+            : `${state.size}×${state.size} 立体车间 · 倍率×${multTxt}`;
+        document.getElementById('muteBtn').textContent = Audio.muted ? '静' : '声';
+
+        for (const id of Core.MACHINE_ORDER) {
+          const owned = Core.countType(state.cells, id);
+          const cost = Core.machineCost(id, owned);
+          const btn = document.getElementById('mbtn_' + id);
+          const can = state.cash >= cost;
+          btn.disabled = !can;
+          btn.classList.toggle('can', can);
+          document.getElementById('mcnt_' + id).textContent = `已摆 ×${owned}`;
+          document.getElementById('mcost_' + id).textContent = `¥${Core.fmtNum(cost)}`;
+        }
+
+        const hasUpg = UPGRADES.some((u) => (!u.hidden || !u.hidden()) && state.cash >= u.cost());
+        document.getElementById('shopDot').style.display = hasUpg ? 'block' : 'none';
+        document.getElementById('ipoDot').style.display = Core.ipoGain(state.lifetimeCash) > 0 ? 'block' : 'none';
+
+        if (openDrawer === 'shop') renderShop();
+        if (openDrawer === 'ipo') renderIPO();
+      }
+
+      function toggleDrawer(name) {
+        Audio.unlock();
+        if (openDrawer === name) { closeDrawer(); return; }
+        openDrawer = name;
+        document.getElementById('drawer').classList.add('open');
+        if (name === 'shop') renderShop();
+        else if (name === 'ipo') renderIPO();
+        else if (name === 'phone') renderPhone();
+      }
+      function closeDrawer() { openDrawer = null; document.getElementById('drawer').classList.remove('open'); }
+
+      function renderShop() {
+        document.getElementById('drawerTitle').textContent = `工坊升级（可用 ¥${Core.fmtNum(state.cash)}）`;
+        const body = document.getElementById('drawerBody');
+        body.innerHTML = '';
+        for (const u of UPGRADES) {
+          if (u.hidden && u.hidden()) continue;
+          const c = u.cost();
+          const row = document.createElement('div');
+          row.className = 'upg-row';
+          row.innerHTML = `<div><div class="upg-title">${u.title()}</div><div class="upg-desc">${u.desc()}</div></div><button class="buy-btn" ${state.cash < c ? 'disabled' : ''}>¥${Core.fmtNum(c)}</button>`;
+          row.querySelector('button').onclick = () => {
+            if (state.cash < c) return;
+            state.cash -= c; u.buy(); Audio.buy(); saveGame(); updateUI();
+          };
+          body.appendChild(row);
+        }
+      }
+
+      function renderIPO() {
+        const gain = Core.ipoGain(state.lifetimeCash);
+        document.getElementById('drawerTitle').textContent = '★ 敲钟上市 · 金星星转生';
+        const body = document.getElementById('drawerBody');
+        body.innerHTML = `
+          <div class="upg-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="upg-title" style="color:#FEE28A;">现有金星星：★ ${Core.fmtNum(state.stars)}（全部售价 ×${Core.fmtNum(Core.globalMult(state))}）</div>
+            <div class="upg-desc">本轮累计营收：¥${Core.fmtNum(state.lifetimeCash)} / ¥2.50万 解锁敲钟上市。重开车间但永久带走金星星，下轮直接起飞！</div>
+            <button class="buy-btn gold" style="width:100%;padding:11px;" ${gain <= 0 ? 'disabled' : ''} id="goIpoBtn">
+              ${gain > 0 ? `敲响上市大金钟！领取 +${Core.fmtNum(gain)} ★` : '继续经营至 ¥2.50万 即可上市'}
+            </button>
+          </div>
+          <div class="upg-row" style="flex-direction:column;align-items:stretch;gap:5px;">
+            <div class="upg-title">工坊数学小秘籍（无唯一最优解）</div>
+            <div class="upg-desc">• <b>先加后乘</b>：+2 摆在 ×2 前，(1+2)×2=6 比 1×2+2=4 多赚 50%！<br/>• <b>数论合体</b>：两箱进【融合炉】，同数 ×3 共振，互质（如 3 与 5）直接相乘变 15！<br/>• <b>十字加速</b>：【加速轮】摆中间，四周 4 格全提速 +55%！</div>
+          </div>
+          <div class="upg-row">
+            <div class="upg-title">重新开始</div>
+            <button class="buy-btn" style="background:linear-gradient(180deg,#E24E5C,#9A2634);border-color:#FECDD3;" id="wipeBtn">清空存档</button>
+          </div>
+        `;
+        const go = document.getElementById('goIpoBtn');
+        if (go) {
+          go.onclick = () => {
+            if (gain <= 0) return;
+            const ns = state.stars + gain, ni = state.ipoCount + 1, m = state.muted;
+            state = DEFAULT_STATE();
+            state.stars = ns; state.ipoCount = ni; state.muted = m;
+            crates = []; cellRT.clear(); earnLog = [];
+            resizeCanvas(); closeDrawer(); Audio.ipo(); trauma = 0.75;
+            showToast(`铛——！上市成功，永久获得 +${Core.fmtNum(gain)} ★！`);
+            saveGame(); updateUI();
+          };
+        }
+        const wipe = document.getElementById('wipeBtn');
+        let armed = false;
+        wipe.onclick = () => {
+          if (!armed) { armed = true; wipe.textContent = '再点确认'; return; }
+          localStorage.removeItem(SAVE_KEY);
+          state = DEFAULT_STATE(); crates = []; cellRT.clear(); earnLog = [];
+          resizeCanvas(); closeDrawer(); showToast('已回到最初的小工坊！'); updateUI();
+        };
+      }
+
+      function renderPhone() {
+        document.getElementById('drawerTitle').textContent = 'iPhone 装到桌面（全屏离线）';
+        const body = document.getElementById('drawerBody');
+        body.innerHTML = `
+          <div class="upg-row" style="flex-direction:column;align-items:stretch;gap:10px;">
+            <div class="upg-title" style="color:#FEE28A;">只需 3 步，变成 iPhone 独立 App：</div>
+            <div class="upg-desc" style="font-size:12.5px;color:#FCF5E8;line-height:1.75;">
+              <b>第 1 步：</b>确认当前是用 iPhone 自带 <b>Safari 浏览器</b>打开本页面。<br/>
+              <b>第 2 步：</b>点屏幕最底部中间的 <b>【分享按钮 ⬆】</b>。<br/>
+              <b>第 3 步：</b>往下滑找到并点击 <b>【添加到主屏幕】</b> → 点【添加】！<br/><br/>
+              <span style="color:#6EF0B2;">★ 以后直接点桌面 3D 熔炉图标启动：全屏无地址栏、彻底断网也能离线挂机赚钱！</span>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('shopBtn').onclick = () => toggleDrawer('shop');
+      document.getElementById('ipoBtn').onclick = () => toggleDrawer('ipo');
+      document.getElementById('phoneBtn').onclick = () => toggleDrawer('phone');
+      document.getElementById('drawerClose').onclick = closeDrawer;
+      document.getElementById('muteBtn').onclick = () => { Audio.muted = !Audio.muted; state.muted = Audio.muted; saveGame(); updateUI(); };
+      document.getElementById('startGameBtn').onclick = () => { Audio.unlock(); Audio.ipo(); document.getElementById('titleOverlay').classList.remove('open'); };
+      document.getElementById('offlineOkBtn').onclick = () => { Audio.unlock(); Audio.ipo(); document.getElementById('offlineModal').classList.remove('open'); };
+
+      // =====================================================================
+      // 7. 存档与离线结算 + 60 FPS 主循环
+      // =====================================================================
+      function saveGame() {
+        try { state.lastSaved = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+      function loadGame() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          state = Object.assign(DEFAULT_STATE(), JSON.parse(raw));
+          Audio.muted = Boolean(state.muted);
+          const dtSec = Math.max(0, Math.min((Date.now() - (state.lastSaved || Date.now())) / 1000, 7 * 86400));
+          if (dtSec >= 20 && state.lastRate > 0) {
+            const earned = state.lastRate * dtSec;
+            state.cash += earned; state.lifetimeCash += earned;
+            const mins = Math.floor(dtSec / 60);
+            document.getElementById('offlineDesc').textContent =
+              `你离开了 ${mins >= 60 ? Math.floor(mins / 60) + '小时' + (mins % 60) + '分' : Math.floor(dtSec) + '秒'}，立体车间帮你赚了：`;
+            document.getElementById('offlineCash').textContent = '+¥' + Core.fmtNum(earned);
+            document.getElementById('titleOverlay').classList.remove('open');
+            document.getElementById('offlineModal').classList.add('open');
+          }
+        } catch (_) {}
+      }
+
+      let lastMs = performance.now(), uiAcc = 0, saveAcc = 0;
+      function loop(nowMs) {
+        const dt = Math.min(0.05, (nowMs - lastMs) / 1000);
+        lastMs = nowMs;
+
+        if (trauma > 0) { trauma = Math.max(0, trauma - dt * 2.5); shakeT += dt * 36; }
+        furnaceGlow = Math.max(0, furnaceGlow - dt * 2.2);
+        for (const dm of dustMotes) {
+          dm.y -= dm.vy * dt;
+          if (dm.y < -0.02) dm.y = 1.02;
+          dm.x = (dm.x + Math.sin(nowMs * 0.0004 + dm.ph) * 0.008 * dt + 1) % 1;
+        }
+
+        stepSim(dt);
+
+        particles = particles.filter((p) => {
+          p.life -= dt;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vy += p.grav * dt;
+          if (p.smoke) p.r += dt * 4.5;
+          return p.life > 0;
+        });
+        popups = popups.filter((p) => { p.life -= dt; p.y += p.vy * dt; return p.life > 0; });
+
+        uiAcc += dt; if (uiAcc >= 0.12) { uiAcc = 0; updateUI(); }
+        saveAcc += dt; if (saveAcc >= 10) { saveAcc = 0; saveGame(); }
+
+        drawScene(nowMs);
+        requestAnimationFrame(loop);
+      }
+
+      // iOS 全屏主屏模式自动隐藏【安装】按钮，彻底还原 App Store 原生观感
+      const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+      if (isStandalone) { document.getElementById('phoneBtn').style.display = 'none'; }
+      canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('touchstart', () => Audio.unlock(), { once: true, passive: true });
+      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('beforeunload', saveGame);
+
+      buildShelf();
+      loadGame();
+      resizeCanvas();
+      updateUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
