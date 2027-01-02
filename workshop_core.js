@@ -1,5 +1,5 @@
-// 《边际车间 2.1》重平衡核心逻辑（经多流派 30 分钟 + 6 轮上市仿真校验）
-// 核心改动：杜绝数值 2 分钟爆炸、单程单次融合防平方失控、平滑亚线性金星星倍率、零抖屏基线
+// 《边际车间 2.2》极简零例外核心规则
+// 每台机器效果固定且所见即所得：加法台 +2 · 倍增晶 ×1.4 · 量子塔 ×1.6 · 加速轮 +25% · 融合炉同数×1.25/互质×1.5
 
 (function (root) {
   'use strict';
@@ -12,16 +12,16 @@
   ];
 
   const MACHINES = {
-    gen:   { id: 'gen',   code: 'T1', name: '黄铜原料台', short: '原料台', baseCost: 30,     scale: 2.35, color: '#E8B23A', desc: '每 2 秒稳定压制原料块沿箭头送出' },
-    add:   { id: 'add',   code: 'T2', name: '蓝钢加法台', short: '加法台', baseCost: 60,     scale: 2.50, color: '#3B82F6', desc: '货箱经过数值 +2（放倍增晶前多赚 50%！）' },
-    mul:   { id: 'mul',   code: 'T3', name: '翡翠倍增晶', short: '倍增晶', baseCost: 320,    scale: 5.20, color: '#10B981', desc: '首次经过 ×2，同箱连过衰减为 ×1.5 / ×1.28' },
-    fuse:  { id: 'fuse',  code: 'T4', name: '等离子融合炉', short: '融合炉', baseCost: 6000, scale: 7.00, color: '#38BDF8', desc: '两箱汇入合体：同数 ×2.5 共振 · 互质大幅倍增！' },
-    turbo: { id: 'turbo', code: 'T5', name: '蒸汽加速轮', short: '加速轮', baseCost: 18000,  scale: 4.50, color: '#F97316', desc: '给上下左右 4 格紧邻机器提速 +35%' },
-    amp:   { id: 'amp',   code: 'T6', name: '紫晶量子塔', short: '量子塔', baseCost: 150000, scale: 8.00, color: '#A78BFA', desc: '越靠产线末端倍率越高（×1.8 起随数值递增）' },
+    gen:   { id: 'gen',   code: 'T1', name: '黄铜原料台', short: '原料台', baseCost: 25,    scale: 2.50,  color: '#E8B23A', desc: '每 2 秒产 1 个初始货箱沿箭头送出' },
+    add:   { id: 'add',   code: 'T2', name: '蓝钢加法台', short: '加法台', baseCost: 50,    scale: 2.70,  color: '#3B82F6', desc: '经过数字固定 +2（放倍增晶前更赚！）' },
+    mul:   { id: 'mul',   code: 'T3', name: '翡翠倍增晶', short: '倍增晶', baseCost: 200,   scale: 6.50,  color: '#10B981', desc: '每次经过固定 ×1.4（向上取整）' },
+    fuse:  { id: 'fuse',  code: 'T4', name: '等离子融合炉', short: '融合炉', baseCost: 2500, scale: 8.00,  color: '#38BDF8', desc: '两箱合体：相加，同数再 ×1.25，互质再 ×1.5' },
+    turbo: { id: 'turbo', code: 'T5', name: '蒸汽加速轮', short: '加速轮', baseCost: 8000,  scale: 5.50,  color: '#F97316', desc: '上下左右 4 格紧邻机器提速 +25%' },
+    amp:   { id: 'amp',   code: 'T6', name: '紫晶量子塔', short: '量子塔', baseCost: 50000, scale: 11.00, color: '#A78BFA', desc: '每次经过固定 ×1.6（向上取整）' },
   };
 
   const MACHINE_ORDER = ['gen', 'add', 'mul', 'fuse', 'turbo', 'amp'];
-  const IPO_THRESHOLD = 5000000; // 首轮上市门槛：¥500万（约 8~15 分钟自然达成）
+  const IPO_THRESHOLD = 1000000; // 首轮上市门槛 ¥100万，之后每轮 ×5
 
   function gcd(a, b) {
     a = Math.abs(Math.round(a));
@@ -51,25 +51,24 @@
     return Math.floor(m.baseCost * Math.pow(m.scale, ownedCount));
   }
 
-  // 数论合体法则：小数字精确乘法 (3x5=15, 4x7=28)，大数字按 (a+b)*1.9 防平方爆炸
+  // 极简合体规则：两数相加；相同再 ×1.25；互质(≥2)再 ×1.5
   function fuseValues(a, b) {
     a = Math.max(1, Math.round(a));
     b = Math.max(1, Math.round(b));
+    const sum = a + b;
     if (a === b) {
-      const nv = Math.min(1e15, Math.round(a * 2.5));
-      return { val: nv, law: 'resonance', formula: `共振 ${a}≡${b}→${fmtNum(nv)}` };
+      const nv = Math.min(1e15, Math.ceil(sum * 1.25));
+      return { val: nv, law: 'resonance', formula: `共振 (${a}+${b})×1.25=${fmtNum(nv)}` };
     }
     if (a >= 2 && b >= 2 && gcd(a, b) === 1) {
-      const nv = (a * b <= 36)
-        ? a * b
-        : Math.min(1e15, Math.round((a + b) * 1.9));
-      return { val: nv, law: 'coprime', formula: (a * b <= 36 ? `互质 ${a}×${b}=${nv}` : `互质增幅 →${fmtNum(nv)}`) };
+      const nv = Math.min(1e15, Math.ceil(sum * 1.5));
+      return { val: nv, law: 'coprime', formula: `互质 (${a}+${b})×1.5=${fmtNum(nv)}` };
     }
-    const sum = Math.min(1e15, a + b);
-    return { val: sum, law: 'add', formula: `${a}+${b}=${fmtNum(sum)}` };
+    const nv = Math.min(1e15, sum);
+    return { val: nv, law: 'add', formula: `${a}+${b}=${fmtNum(nv)}` };
   }
 
-  // 十字邻域提速（每台紧邻加速轮 +35%）
+  // 十字邻域提速（每台紧邻加速轮固定 +25%）
   function neighborTurboMult(cells, size, x, y) {
     let mult = 1.0;
     for (const d of DIRS) {
@@ -77,7 +76,7 @@
       const ny = y + d.dy;
       if (nx >= 0 && ny >= 0 && nx < size && ny < size) {
         const c = cells[ny][nx];
-        if (c && c.type === 'turbo') mult += 0.35;
+        if (c && c.type === 'turbo') mult += 0.25;
       }
     }
     return mult;
@@ -136,48 +135,47 @@
     return best;
   }
 
-  // 亚线性平滑金星星倍率：前期每颗 +12%（10★=×2.2, 20★=×3.4），20★以上软上限防崩
+  // 极简金星星倍率：每颗金星星永久 +10% 收益！
   function starMult(stars) {
-    if (!stars || stars <= 0) return 1.0;
-    if (stars <= 20) return 1.0 + 0.12 * stars;
-    return 1.0 + 2.4 * Math.pow(stars / 20, 0.62);
+    return 1.0 + 0.10 * Math.max(0, stars || 0);
   }
 
   function globalMult(meta) {
-    const mktMult = Math.pow(1.25, meta.marketLevel || 0);
+    const mktMult = Math.pow(1.15, meta.marketLevel || 0);
     return starMult(meta.stars || 0) * mktMult;
   }
 
-  function ipoGain(lifetimeCash) {
-    if (lifetimeCash < IPO_THRESHOLD) return 0;
-    return Math.floor(10 * Math.pow(lifetimeCash / IPO_THRESHOLD, 0.28));
+  function ipoThreshold(ipoCount) {
+    return IPO_THRESHOLD * Math.pow(5, Math.max(0, ipoCount || 0));
   }
 
-  function nextStarThreshold(lifetimeCash) {
-    const cur = ipoGain(lifetimeCash);
-    if (cur < 10) return IPO_THRESHOLD;
-    const nextStars = cur + 1;
-    return Math.ceil(IPO_THRESHOLD * Math.pow(nextStars / 10, 1 / 0.28));
+  function ipoGain(lifetimeCash, ipoCount) {
+    const th = ipoThreshold(ipoCount);
+    if (lifetimeCash < th) return 0;
+    return Math.floor(10 * Math.pow(lifetimeCash / th, 0.25));
   }
 
-  // 单箱加工公式（支持同箱连过多次 T3/T6 的自然衰减，消除无限叠加爆炸）
-  function processMachine(type, val, meta, hits) {
+  function nextStarThreshold(lifetimeCash, ipoCount) {
+    const th = ipoThreshold(ipoCount);
+    const cur = ipoGain(lifetimeCash, ipoCount);
+    if (cur < 10) return th;
+    return Math.ceil(th * Math.pow((cur + 1) / 10, 4));
+  }
+
+  // 极简单箱加工：零例外、无衰减，徽章写多少就乘多少！
+  function processMachine(type, val, meta) {
     const addAmt = 2 + (meta.addUpgrade || 0);
-    const h = hits || { mul: 0, amp: 0 };
     if (type === 'add') {
       const nv = Math.min(1e15, val + addAmt);
       return { val: nv, formula: `${fmtNum(val)}+${addAmt}=${fmtNum(nv)}`, color: '#60A5FA' };
     }
     if (type === 'mul') {
-      const factor = h.mul === 0 ? 2.0 : (h.mul === 1 ? 1.5 : (h.mul === 2 ? 1.28 : 1.15));
-      const nv = Math.min(1e15, Math.ceil(val * factor));
-      const fTxt = factor === 2.0 ? '×2' : `×${factor.toFixed(2).replace(/0$/, '')}`;
-      return { val: nv, formula: `${fmtNum(val)}${fTxt}=${fmtNum(nv)}`, color: '#34D399' };
+      const nv = Math.min(1e15, Math.ceil(val * 1.4));
+      return { val: nv, formula: `${fmtNum(val)}×1.4=${fmtNum(nv)}`, color: '#34D399' };
     }
     if (type === 'amp') {
-      const factor = h.amp === 0 ? (1.8 + 0.25 * Math.log10(1 + Math.max(1, val))) : 1.25;
-      const nv = Math.min(1e15, Math.ceil(val * factor));
-      return { val: nv, formula: `量子×${factor.toFixed(1)}=${fmtNum(nv)}`, color: '#C4B5FD' };
+      const nv = Math.min(1e15, Math.ceil(val * 1.6));
+      return { val: nv, formula: `${fmtNum(val)}×1.6=${fmtNum(nv)}`, color: '#C4B5FD' };
     }
     return { val, formula: '', color: '#FDE08D' };
   }
@@ -197,6 +195,7 @@
     findSmartPlacement,
     starMult,
     globalMult,
+    ipoThreshold,
     ipoGain,
     nextStarThreshold,
     processMachine,
