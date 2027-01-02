@@ -219,18 +219,42 @@
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .tip-strip {
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
       font-size: 11px;
       color: var(--cream);
-      background: rgba(30, 22, 16, 0.72);
+      background: rgba(30, 22, 16, 0.78);
       border: 1px solid rgba(218, 168, 72, 0.45);
       border-radius: 99px;
-      padding: 4px 10px;
+      padding: 3px 6px 3px 12px;
       margin: 0 auto 6px;
       flex-shrink: 0;
       text-shadow: 0 1px 2px #000;
     }
     .tip-strip b { color: var(--brass-bright); }
+    .rules-pill {
+      border: 1.5px solid var(--brass-bright);
+      background: linear-gradient(180deg, #5C452F 0%, #3A2A1C 100%);
+      color: var(--brass-bright);
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+    .rules-pill:active { transform: translateY(1px); }
+    .rule-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--wood-mid);
+      border: 1.5px solid rgba(196, 154, 86, 0.42);
+    }
+    .rule-card img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; margin-top: 2px; }
 
     /* 底部 3×2 木铜 3D 图标热键建造栏 */
     .shelf {
@@ -418,7 +442,10 @@
       <canvas id="wsCanvas"></canvas>
     </div>
 
-    <div class="tip-strip"><b>点机器</b>转方向 · <b>按住拖</b>换位置 · <b>点出货炉</b>拍加急箱</div>
+    <div class="tip-strip">
+      <span><b>点机器</b>转方向 · <b>按住拖</b>换位置</span>
+      <button class="rules-pill" id="rulesBtn">玩法规则</button>
+    </div>
 
     <!-- 底部 3×2 真实 3D 模型图标建造热键栏 -->
     <div class="shelf" id="shelf"></div>
@@ -1461,6 +1488,7 @@
         if (name === 'shop') renderShop();
         else if (name === 'ipo') renderIPO();
         else if (name === 'phone') renderPhone();
+        else if (name === 'rules') renderRules();
       }
       function closeDrawer() { openDrawer = null; lastDrawerSig = ''; document.getElementById('drawer').classList.remove('open'); }
 
@@ -1561,9 +1589,30 @@
         `;
       }
 
+      function renderRules() {
+        document.getElementById('drawerTitle').textContent = '边际车间 · 完整玩法规则';
+        const body = document.getElementById('drawerBody');
+        const rows = [
+          ['gen', 'T1 原料台（产1）', '每 2 秒产 1 个初始货箱沿箭头送出。升级“高纯原料”每次让初始数字 +1。'],
+          ['add', 'T2 加法台（+2）', '货箱经过数字 +2（升级可提高）。<b>先加后乘更赚</b>：(1+2)×2=6，比 1×2+2=4 多赚 50%！'],
+          ['mul', 'T3 倍增晶（串联会递减）', '<b>同一个货箱</b>连过多个倍增晶时倍率会递减：第 1 个 <b>×2</b> → 第 2 个 <b>×1.5</b> → 第 3 个 <b>×1.28</b> → 第 4 个起 <b>×1.15</b>（向上取整）。<br/><span style="color:#FEE28A;">为什么？</span>防止一排无脑乘爆数值；把多出来的倍增晶分给第二条产线进融合炉更划算！'],
+          ['fuse', 'T4 融合炉（两箱合体）', '等 2 个箱子汇入合体（最多等 4.5 秒防卡死）：<br/>• <b>两数相同（共振）</b>：直接变成单数 <b>×2.5</b>（如 4 与 4 → 10）。<br/>• <b>两数互质（≥2 且无公因数）</b>：乘积 ≤36 直接相乘（3×5=15）；乘积 >36 按 (两数之和)×1.9。<br/>• <b>其他情况</b>：两数相加。每箱单程限合体 1 次，再进融合炉获温和 <b>+25%</b>。'],
+          ['turbo', 'T5 加速轮（+35%）', '不需连箭头！摆在任意机器上下左右 4 格，直接给紧邻机器提速 +35%（多台紧邻可叠加）。'],
+          ['amp', 'T6 量子塔（末端增幅）', '货箱本身数字越大，倍率越高：<b>1.8 + 0.25×log10(1+数值)</b>（如进 10 约 ×2.1，进 100 约 ×2.3，进 1000 约 ×2.6）。同箱过第 2 台固定 ×1.25，最适合摆在出货炉正前方！'],
+          ['furnace', '出货、空运与敲钟上市', '• <b>链条加成</b>：进出货炉前每多过 1 台机器，售价 +6%（最多 10 步 = +60%）。<br/>• <b>空运折价</b>：箭头指向空地/边缘会飞向出货炉，只按 75% 结算，连线进炉最赚。<br/>• <b>敲钟上市</b>：本轮累计营收达 <b>¥500万</b> 领至少 10★，前 20★ 每颗永久 +12% 倍率，且<b>首次上市永久自带 6×6 起步厂房</b>！'],
+        ];
+        body.innerHTML = rows.map(([ico, title, desc]) => `
+          <div class="rule-card">
+            <img src="./assets/sprite_${ico}.png" alt="${title}" />
+            <div><div class="upg-title">${title}</div><div class="upg-desc">${desc}</div></div>
+          </div>
+        `).join('');
+      }
+
       document.getElementById('shopBtn').onclick = () => toggleDrawer('shop');
       document.getElementById('ipoBtn').onclick = () => toggleDrawer('ipo');
       document.getElementById('phoneBtn').onclick = () => toggleDrawer('phone');
+      document.getElementById('rulesBtn').onclick = () => toggleDrawer('rules');
       document.getElementById('drawerClose').onclick = closeDrawer;
       document.getElementById('muteBtn').onclick = () => { Audio.muted = !Audio.muted; state.muted = Audio.muted; saveGame(); updateUI(); };
       document.getElementById('startGameBtn').onclick = () => { Audio.unlock(); Audio.ipo(); document.getElementById('titleOverlay').classList.remove('open'); };
