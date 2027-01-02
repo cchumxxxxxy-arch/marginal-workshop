@@ -1,4 +1,4 @@
-const CACHE = 'marginal-workshop-ios-v1';
+const CACHE = 'marginal-workshop-ios-v3';
 const ASSETS = [
   './',
   './index.html',

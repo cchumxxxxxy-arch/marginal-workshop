@@ -453,7 +453,7 @@
     (() => {
       'use strict';
       const Core = window.WorkshopCore;
-      const SAVE_KEY = 'marginal_workshop_mobile3d_v1';
+      const SAVE_KEY = 'marginal_workshop_mobile3d_v21';
 
       const SHORT_NAMES = {
         gen: '原料台', add: '加法台', mul: '倍增晶',
@@ -542,8 +542,8 @@
       // 3. 游戏状态与实景特效粒子
       // =====================================================================
       const DEFAULT_STATE = () => ({
-        cash: 30,
-        lifetimeCash: 30,
+        cash: 15,
+        lifetimeCash: 15,
         stars: 0,
         ipoCount: 0,
         size: 5,
@@ -657,13 +657,14 @@
 
       function deliver(val, hops, silent) {
         const f = findFurnace();
-        const money = val * (1 + hops * 0.15) * Core.globalMult(state);
+        const chainBonus = 1 + 0.06 * Math.min(hops, 10);
+        const money = val * chainBonus * Core.globalMult(state);
         addCash(money);
         furnaceGlow = 1.0;
         if (!silent) {
-          spawnSparks(f.x, f.y, '#FDE047', 10);
+          spawnSparks(f.x, f.y, '#FDE047', 8);
           spawnPopup(f.x, f.y, `+¥${Core.fmtNum(money)}`, '#FEE28A', money >= 100);
-          if (coins.length < 12) {
+          if (coins.length < 10) {
             coins.push({
               sx: layout.ox + (f.x + 0.5) * layout.cell,
               sy: layout.oy + (f.y + 0.4) * layout.cell,
@@ -672,40 +673,49 @@
               arc: 46 + Math.random() * 44,
             });
           }
-          trauma = Math.min(1, trauma + Math.min(0.28, 0.08 + Math.log10(1 + money) * 0.035));
+          // 自动出货绝不触发屏幕震动，保证后期高流速依然稳如泰山！
           Audio.deliver(val);
         }
       }
 
-      function emitCrate(x, y, val, hops, visited) {
-        if (crates.length >= 40) { deliver(val, hops, true); return; }
+      function emitCrate(x, y, val, hops, visited, hits) {
+        if (crates.length >= 32) { deliver(val, hops, true); return; }
+        const h = hits || { mul: 0, amp: 0, fused: false };
         const cell = state.cells[y][x];
         const dir = Core.DIRS[cell ? cell.dir : 0];
         const nx = x + dir.dx, ny = y + dir.dy;
         const nextCell = (nx >= 0 && ny >= 0 && nx < state.size && ny < state.size) ? state.cells[ny][nx] : null;
         const nk = rtKey(nx, ny);
-        const spdBase = 1.48 * Math.pow(1.22, state.speedLevel);
+        const spdBase = 1.25 * Math.pow(1.12, state.speedLevel);
         const turbo = Core.neighborTurboMult(state.cells, state.size, x, y);
 
         if (nextCell && nextCell.type !== 'turbo' && nextCell.type !== 'gen' && !visited.has(nk)) {
           const nv = new Set(visited); nv.add(nk);
-          crates.push({ id: nextCrateId++, fromX: x, fromY: y, toX: nx, toY: ny, prog: 0, speed: Math.min(4.2, spdBase * turbo), val, hops: hops + 1, visited: nv, drone: false });
+          crates.push({
+            id: nextCrateId++, fromX: x, fromY: y, toX: nx, toY: ny, prog: 0,
+            speed: Math.min(3.2, spdBase * turbo), val, hops: hops + 1, visited: nv,
+            drone: false, mulHits: h.mul, ampHits: h.amp, fused: h.fused,
+          });
         } else {
           const f = findFurnace();
           const loose = visited.has(nk) ? 1.0 : 0.75;
-          crates.push({ id: nextCrateId++, fromX: x, fromY: y, toX: f.x, toY: f.y, prog: 0, speed: Math.min(2.4, 0.95 + state.speedLevel * 0.12), val: Math.max(1, Math.round(val * loose)), hops, visited, drone: true });
+          crates.push({
+            id: nextCrateId++, fromX: x, fromY: y, toX: f.x, toY: f.y, prog: 0,
+            speed: Math.min(2.2, 0.90 + state.speedLevel * 0.08), val: Math.max(1, Math.round(val * loose)),
+            hops, visited, drone: true, mulHits: h.mul, ampHits: h.amp, fused: h.fused,
+          });
         }
       }
 
       function triggerRush(gx, gy) {
-        const rushVal = (2 + state.starterValLevel) * 2;
+        const rushVal = 2 + state.starterValLevel;
         let emitted = false;
         for (let y = 0; y < state.size && !emitted; y++) {
           for (let x = 0; x < state.size && !emitted; x++) {
             if (state.cells[y][x] && state.cells[y][x].type === 'gen') {
               getRT(x, y).pulse = 1;
-              emitCrate(x, y, rushVal, 0, new Set([rtKey(x, y)]));
-              spawnSparks(x, y, '#FEE28A', 8);
+              emitCrate(x, y, rushVal, 0, new Set([rtKey(x, y)]), { mul: 0, amp: 0, fused: false });
+              spawnSparks(x, y, '#FEE28A', 7);
               emitted = true;
             }
           }
@@ -715,7 +725,7 @@
         spawnPopup(gx, gy, `加急 +¥${Core.fmtNum(tip)}`, '#FEE28A', false);
         if (!emitted) deliver(rushVal, 0, false);
         Audio.rush();
-        trauma = Math.min(1, trauma + 0.14);
+        trauma = Math.min(0.22, trauma + 0.08);
       }
 
       function stepSim(dt) {
@@ -731,7 +741,7 @@
           }
         }
 
-        const gSpd = Math.pow(1.22, state.speedLevel);
+        const gSpd = Math.pow(1.12, state.speedLevel);
         const startVal = 1 + state.starterValLevel;
         for (let y = 0; y < state.size; y++) {
           for (let x = 0; x < state.size; x++) {
@@ -741,18 +751,18 @@
             rt.pulse = Math.max(0, rt.pulse - dt * 4.5);
             if (c.type === 'gen') {
               const turbo = Core.neighborTurboMult(state.cells, state.size, x, y);
-              rt.timer += dt * 0.72 * gSpd * turbo;
+              rt.timer += dt * 0.50 * gSpd * turbo;
               if (rt.timer >= 1) {
                 rt.timer -= 1;
                 rt.pulse = 1;
-                emitCrate(x, y, startVal, 0, new Set([rtKey(x, y)]));
+                emitCrate(x, y, startVal, 0, new Set([rtKey(x, y)]), { mul: 0, amp: 0, fused: false });
               }
             } else if (c.type === 'fuse' && rt.heldVal > 0) {
               rt.heldTimer += dt;
-              if (rt.heldTimer >= 4.2) {
+              if (rt.heldTimer >= 4.5) {
                 const v = rt.heldVal;
                 rt.heldVal = 0; rt.heldTimer = 0; rt.pulse = 0.8;
-                emitCrate(x, y, v, 1, new Set([rtKey(x, y)]));
+                emitCrate(x, y, v, 1, new Set([rtKey(x, y)]), { mul: 0, amp: 0, fused: false });
               }
             }
           }
@@ -769,7 +779,12 @@
           const rt = getRT(cr.toX, cr.toY);
           rt.pulse = 1;
           if (dest.type === 'fuse') {
-            if (rt.heldVal <= 0) {
+            // 单箱单程仅合体一次，已合体箱子再过融合炉仅获温和 +25% 共鸣，杜绝二次平方爆炸
+            if (cr.fused) {
+              const nv = Math.min(1e15, Math.ceil(cr.val * 1.25));
+              spawnPopup(cr.toX, cr.toY, `余振 +25%`, '#7DD3FC', false);
+              emitCrate(cr.toX, cr.toY, nv, cr.hops, cr.visited, { mul: cr.mulHits, amp: cr.ampHits, fused: true });
+            } else if (rt.heldVal <= 0) {
               rt.heldVal = cr.val; rt.heldTimer = 0;
               spawnSparks(cr.toX, cr.toY, '#38BDF8', 5);
             } else {
@@ -777,19 +792,23 @@
               rt.heldVal = 0; rt.heldTimer = 0;
               const isSp = res.law !== 'add';
               const col = res.law === 'coprime' ? '#60E5FF' : res.law === 'resonance' ? '#FEE28A' : '#E2E8F0';
-              spawnSparks(cr.toX, cr.toY, col, isSp ? 14 : 6);
+              spawnSparks(cr.toX, cr.toY, col, isSp ? 12 : 6);
               spawnPopup(cr.toX, cr.toY, res.formula, col, isSp);
-              if (isSp) trauma = Math.min(1, trauma + 0.30);
               Audio.fuse(isSp);
-              emitCrate(cr.toX, cr.toY, res.val, cr.hops, cr.visited);
+              emitCrate(cr.toX, cr.toY, res.val, cr.hops, cr.visited, { mul: cr.mulHits, amp: cr.ampHits, fused: true });
             }
           } else {
-            const out = Core.processMachine(dest.type, cr.val, state);
+            const out = Core.processMachine(dest.type, cr.val, state, { mul: cr.mulHits, amp: cr.ampHits });
             if (out.formula) {
               spawnSparks(cr.toX, cr.toY, out.color, 5);
               spawnPopup(cr.toX, cr.toY, out.formula, out.color, dest.type === 'amp');
             }
-            emitCrate(cr.toX, cr.toY, out.val, cr.hops, cr.visited);
+            const nextHits = {
+              mul: cr.mulHits + (dest.type === 'mul' ? 1 : 0),
+              amp: cr.ampHits + (dest.type === 'amp' ? 1 : 0),
+              fused: cr.fused,
+            };
+            emitCrate(cr.toX, cr.toY, out.val, cr.hops, cr.visited, nextHits);
           }
         }
         crates = alive;
@@ -847,8 +866,8 @@
         }
 
         const sh = trauma * trauma;
-        const sx = sh * 6 * Math.sin(shakeT * 1.7);
-        const sy = sh * 4.5 * Math.sin(shakeT * 2.3);
+        const sx = sh * 4.5 * Math.sin(shakeT * 1.7);
+        const sy = sh * 3.5 * Math.sin(shakeT * 2.3);
 
         ctx.save();
         ctx.translate(sx, sy);
@@ -1086,8 +1105,8 @@
         else if (type === 'add') { badge = `+${2 + state.addUpgrade}`; bcol = '#3B82F6'; }
         else if (type === 'mul') { badge = '×2'; bcol = '#10B981'; }
         else if (type === 'fuse') { badge = rt.heldVal > 0 ? `存${Core.fmtNum(rt.heldVal)}` : '合体'; bcol = '#0EA5E9'; }
-        else if (type === 'turbo') { badge = '+55%'; bcol = '#F97316'; }
-        else if (type === 'amp') { badge = '^1.3'; bcol = '#9333EA'; }
+        else if (type === 'turbo') { badge = '+35%'; bcol = '#F97316'; }
+        else if (type === 'amp') { badge = '增幅'; bcol = '#9333EA'; }
 
         if (badge) {
           ctx.font = `900 ${Math.max(10, Math.round(cell * 0.16))}px "HarmonyOS Sans SC","Microsoft YaHei",sans-serif`;
@@ -1248,11 +1267,11 @@
       }
 
       const UPGRADES = [
-        { id: 'speed', title: () => `全厂流水线提速 Lv.${state.speedLevel}`, desc: () => '所有机器产料与传送带速度 ×1.22', cost: () => Math.floor(80 * Math.pow(2.4, state.speedLevel)), buy: () => { state.speedLevel++; } },
-        { id: 'market', title: () => `品牌扩店提价 Lv.${state.marketLevel}`, desc: () => `全部货箱进炉售价 ×1.45（当前 ×${Core.fmtNum(Math.pow(1.45, state.marketLevel))}）`, cost: () => Math.floor(120 * Math.pow(2.7, state.marketLevel)), buy: () => { state.marketLevel++; } },
-        { id: 'starter', title: () => `精炼高纯原料 Lv.${state.starterValLevel}`, desc: () => `原料台初始数字升级为 [${2 + state.starterValLevel}]`, cost: () => Math.floor(260 * Math.pow(3.3, state.starterValLevel)), buy: () => { state.starterValLevel++; } },
-        { id: 'addUp', title: () => `强化蓝钢加法台 Lv.${state.addUpgrade}`, desc: () => `所有加法台加成升至 +${3 + state.addUpgrade}`, cost: () => Math.floor(320 * Math.pow(3.1, state.addUpgrade)), buy: () => { state.addUpgrade++; } },
-        { id: 'expand', title: () => state.size === 5 ? '扩建微缩厂房至 6×6' : '扩建超级厂房至 7×7', desc: () => '更大空间自由布阵，轻松双轨互质合体！', hidden: () => state.size >= 7, cost: () => state.size === 5 ? 1600 : 18000, buy: () => expandGrid(state.size + 1) },
+        { id: 'speed', title: () => `全厂流水线提速 Lv.${state.speedLevel}`, desc: () => '所有机器产料与传送带速度 ×1.12', cost: () => Math.floor(500 * Math.pow(4.5, state.speedLevel)), buy: () => { state.speedLevel++; } },
+        { id: 'market', title: () => `品牌扩店提价 Lv.${state.marketLevel}`, desc: () => `全部货箱进炉售价 ×1.25（当前 ×${Core.fmtNum(Math.pow(1.25, state.marketLevel))}）`, cost: () => Math.floor(800 * Math.pow(5.0, state.marketLevel)), buy: () => { state.marketLevel++; } },
+        { id: 'starter', title: () => `精炼高纯原料 Lv.${state.starterValLevel}`, desc: () => `原料台初始数字升级为 [${2 + state.starterValLevel}]`, cost: () => Math.floor(1800 * Math.pow(6.0, state.starterValLevel)), buy: () => { state.starterValLevel++; } },
+        { id: 'addUp', title: () => `强化蓝钢加法台 Lv.${state.addUpgrade}`, desc: () => `所有加法台加成升至 +${3 + state.addUpgrade}`, cost: () => Math.floor(2200 * Math.pow(5.5, state.addUpgrade)), buy: () => { state.addUpgrade++; } },
+        { id: 'expand', title: () => state.size === 5 ? '扩建微缩厂房至 6×6' : '扩建超级厂房至 7×7', desc: () => '更大空间自由布阵，轻松双轨互质合体！', hidden: () => state.size >= 7, cost: () => state.size === 5 ? 25000 : 800000, buy: () => expandGrid(state.size + 1) },
       ];
 
       function expandGrid(newSize) {
@@ -1305,6 +1324,9 @@
         }
       }
 
+      let lastDrawerSig = '';
+      let wipeArmedUntil = 0;
+
       function updateUI() {
         document.getElementById('cashDisplay').textContent = '¥' + Core.fmtNum(state.cash);
         document.getElementById('rateDisplay').textContent = `+¥${Core.fmtNum(rollingRate())}/秒`;
@@ -1330,20 +1352,28 @@
         document.getElementById('shopDot').style.display = hasUpg ? 'block' : 'none';
         document.getElementById('ipoDot').style.display = Core.ipoGain(state.lifetimeCash) > 0 ? 'block' : 'none';
 
-        if (openDrawer === 'shop') renderShop();
-        if (openDrawer === 'ipo') renderIPO();
+        if (openDrawer === 'shop') {
+          const sig = `shop:${Math.floor(state.cash)}:${state.speedLevel}:${state.marketLevel}:${state.starterValLevel}:${state.addUpgrade}:${state.size}`;
+          if (sig !== lastDrawerSig) { lastDrawerSig = sig; renderShop(); }
+        }
+        if (openDrawer === 'ipo') {
+          const armed = Date.now() < wipeArmedUntil ? 1 : 0;
+          const sig = `ipo:${Core.fmtNum(state.lifetimeCash)}:${Core.ipoGain(state.lifetimeCash)}:${state.stars}:${armed}`;
+          if (sig !== lastDrawerSig) { lastDrawerSig = sig; renderIPO(); }
+        }
       }
 
       function toggleDrawer(name) {
         Audio.unlock();
         if (openDrawer === name) { closeDrawer(); return; }
         openDrawer = name;
+        lastDrawerSig = '';
         document.getElementById('drawer').classList.add('open');
         if (name === 'shop') renderShop();
         else if (name === 'ipo') renderIPO();
         else if (name === 'phone') renderPhone();
       }
-      function closeDrawer() { openDrawer = null; document.getElementById('drawer').classList.remove('open'); }
+      function closeDrawer() { openDrawer = null; lastDrawerSig = ''; document.getElementById('drawer').classList.remove('open'); }
 
       function renderShop() {
         document.getElementById('drawerTitle').textContent = `工坊升级（可用 ¥${Core.fmtNum(state.cash)}）`;
@@ -1365,23 +1395,33 @@
 
       function renderIPO() {
         const gain = Core.ipoGain(state.lifetimeCash);
+        const curMult = Core.starMult(state.stars);
+        const afterMult = Core.starMult(state.stars + gain);
+        const nextThresh = Core.nextStarThreshold(state.lifetimeCash);
+        const prog = Math.min(100, Math.round((Math.log10(Math.max(10, state.lifetimeCash)) / Math.log10(nextThresh)) * 100));
         document.getElementById('drawerTitle').textContent = '★ 敲钟上市 · 金星星转生';
         const body = document.getElementById('drawerBody');
         body.innerHTML = `
           <div class="upg-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-            <div class="upg-title" style="color:#FEE28A;">现有金星星：★ ${Core.fmtNum(state.stars)}（全部售价 ×${Core.fmtNum(Core.globalMult(state))}）</div>
-            <div class="upg-desc">本轮累计营收：¥${Core.fmtNum(state.lifetimeCash)} / ¥2.50万 解锁敲钟上市。重开车间但永久带走金星星，下轮直接起飞！</div>
+            <div class="upg-title" style="color:#FEE28A;">现有金星星：★ ${Core.fmtNum(state.stars)}（星级倍率 ×${curMult.toFixed(2)}）</div>
+            <div class="upg-desc">
+              本轮累计营收：<b>¥${Core.fmtNum(state.lifetimeCash)}</b> / ${gain > 0 ? `下一颗 ★ 需 ¥${Core.fmtNum(nextThresh)}` : `上市门槛 ¥${Core.fmtNum(Core.IPO_THRESHOLD)}`}<br/>
+              ${gain > 0 ? `<span style="color:#6EF0B2;">敲钟后星级倍率：×${curMult.toFixed(2)} → <b>×${afterMult.toFixed(2)}</b>（且永久保留 6×6 起步厂房！）</span>` : '首轮上市永久保留 6×6 起步厂房 + 初始启动资金，星级倍率平滑递增不失衡！'}
+            </div>
+            <div style="height:8px;border-radius:99px;background:#1A130E;border:1px solid #574537;overflow:hidden;">
+              <div style="width:${prog}%;height:100%;background:linear-gradient(90deg,#F2BA38,#6EF0B2);"></div>
+            </div>
             <button class="buy-btn gold" style="width:100%;padding:11px;" ${gain <= 0 ? 'disabled' : ''} id="goIpoBtn">
-              ${gain > 0 ? `敲响上市大金钟！领取 +${Core.fmtNum(gain)} ★` : '继续经营至 ¥2.50万 即可上市'}
+              ${gain > 0 ? `敲响上市大金钟！领取 +${Core.fmtNum(gain)} ★` : `营收达 ¥${Core.fmtNum(Core.IPO_THRESHOLD)} 即可上市`}
             </button>
           </div>
           <div class="upg-row" style="flex-direction:column;align-items:stretch;gap:5px;">
             <div class="upg-title">工坊数学小秘籍（无唯一最优解）</div>
-            <div class="upg-desc">• <b>先加后乘</b>：+2 摆在 ×2 前，(1+2)×2=6 比 1×2+2=4 多赚 50%！<br/>• <b>数论合体</b>：两箱进【融合炉】，同数 ×3 共振，互质（如 3 与 5）直接相乘变 15！<br/>• <b>十字加速</b>：【加速轮】摆中间，四周 4 格全提速 +55%！</div>
+            <div class="upg-desc">• <b>先加后乘</b>：+2 摆在 ×2 前，(1+2)×2=6 比 1×2+2=4 多赚 50%！<br/>• <b>数论合体</b>：两箱进【融合炉】，同数 ×2.5 共振，互质（如 3 与 5）直接相乘变 15！<br/>• <b>末端量子</b>：【量子塔】吃进去的数字越大，增幅倍率越高，适合摆在出货炉正前方！</div>
           </div>
           <div class="upg-row">
             <div class="upg-title">重新开始</div>
-            <button class="buy-btn" style="background:linear-gradient(180deg,#E24E5C,#9A2634);border-color:#FECDD3;" id="wipeBtn">清空存档</button>
+            <button class="buy-btn" style="background:linear-gradient(180deg,#E24E5C,#9A2634);border-color:#FECDD3;" id="wipeBtn">${Date.now() < wipeArmedUntil ? '再点确认' : '清空存档'}</button>
           </div>
         `;
         const go = document.getElementById('goIpoBtn');
@@ -1391,16 +1431,25 @@
             const ns = state.stars + gain, ni = state.ipoCount + 1, m = state.muted;
             state = DEFAULT_STATE();
             state.stars = ns; state.ipoCount = ni; state.muted = m;
+            state.size = 6;
+            state.cells = Core.createStarterGrid(6);
+            state.cash = 15 + 60 * ni;
+            state.lifetimeCash = state.cash;
             crates = []; cellRT.clear(); earnLog = [];
-            resizeCanvas(); closeDrawer(); Audio.ipo(); trauma = 0.75;
-            showToast(`铛——！上市成功，永久获得 +${Core.fmtNum(gain)} ★！`);
+            resizeCanvas(); closeDrawer(); Audio.ipo(); trauma = 0.45;
+            showToast(`铛——！上市成功，永久获得 +${Core.fmtNum(gain)} ★，已启用 6×6 大厂房！`);
             saveGame(); updateUI();
           };
         }
         const wipe = document.getElementById('wipeBtn');
-        let armed = false;
         wipe.onclick = () => {
-          if (!armed) { armed = true; wipe.textContent = '再点确认'; return; }
+          if (Date.now() >= wipeArmedUntil) {
+            wipeArmedUntil = Date.now() + 3000;
+            lastDrawerSig = '';
+            renderIPO();
+            return;
+          }
+          wipeArmedUntil = 0;
           localStorage.removeItem(SAVE_KEY);
           state = DEFAULT_STATE(); crates = []; cellRT.clear(); earnLog = [];
           resizeCanvas(); closeDrawer(); showToast('已回到最初的小工坊！'); updateUI();
@@ -1462,7 +1511,7 @@
         const dt = Math.min(0.05, (nowMs - lastMs) / 1000);
         lastMs = nowMs;
 
-        if (trauma > 0) { trauma = Math.max(0, trauma - dt * 2.5); shakeT += dt * 36; }
+        if (trauma > 0) { trauma = Math.max(0, trauma - dt * 4.5); shakeT += dt * 36; }
         furnaceGlow = Math.max(0, furnaceGlow - dt * 2.2);
         for (const dm of dustMotes) {
           dm.y -= dm.vy * dt;
